@@ -48,4 +48,8 @@ export class ProjectileModel {
   consume(): void {
     this.consumed = true;
   }
+
+  horizontalVelocity(direction: -1 | 1): { x: number; y: number } {
+    return { x: direction * this.speed, y: 0 };
+  }
 }

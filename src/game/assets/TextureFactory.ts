@@ -1,14 +1,16 @@
 import Phaser from 'phaser';
 
+type PixelRect = [x: number, y: number, width: number, height: number, color: number, alpha?: number];
+
 export class TextureFactory {
   static createAll(scene: Phaser.Scene): void {
     this.createPlayer(scene);
     this.createGrunt(scene);
     this.createRanged(scene);
     this.createBoss(scene);
-    this.createSlash(scene, 'effect-slash', 96, 34, 0xffd24a, 0x7a4319);
-    this.createSlash(scene, 'effect-slash-wide', 116, 40, 0xffe07a, 0x7a4319);
-    this.createSlash(scene, 'effect-dash-slash', 156, 46, 0x67c1ff, 0x184767);
+    this.createSlash(scene, 'effect-slash', 96, 28, 0xffd24a, 0x7a4319);
+    this.createSlash(scene, 'effect-slash-wide', 122, 34, 0xffe07a, 0x7a4319);
+    this.createSlash(scene, 'effect-dash-slash', 158, 38, 0x67c1ff, 0x184767);
     this.createUppercut(scene);
     this.createAfterimage(scene);
     this.createOrb(scene);
@@ -18,86 +20,66 @@ export class TextureFactory {
   }
 
   private static createPlayer(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(4, 0x35230f, 1);
-    g.fillStyle(0xf1b33a, 1);
-    g.fillRoundedRect(18, 28, 34, 42, 10);
-    g.fillStyle(0xf6d08b, 1);
-    g.fillCircle(35, 21, 16);
-    g.fillStyle(0xd94444, 1);
-    g.fillRoundedRect(18, 40, 34, 10, 4);
-    g.fillStyle(0x3a2412, 1);
-    g.fillRect(6, 46, 58, 7);
-    g.fillStyle(0xffdf5d, 1);
-    g.fillRect(20, 10, 30, 5);
-    g.fillStyle(0x20140c, 1);
-    g.fillCircle(29, 20, 2);
-    g.fillCircle(41, 20, 2);
-    g.strokeRoundedRect(18, 28, 34, 42, 10);
-    g.strokeCircle(35, 21, 16);
-    g.generateTexture('player', 70, 80);
-    g.destroy();
+    this.draw(scene, 'player', 72, 84, [
+      [30, 4, 18, 6, 0xffdf5d],
+      [24, 10, 30, 8, 0x5b3514],
+      [22, 18, 34, 22, 0xf6c37a],
+      [28, 24, 5, 5, 0x1f150d],
+      [45, 24, 5, 5, 0x1f150d],
+      [26, 40, 30, 30, 0xf1b33a],
+      [22, 48, 38, 10, 0xd94444],
+      [8, 50, 56, 6, 0x6b3f18],
+      [24, 70, 12, 10, 0x35230f],
+      [46, 70, 12, 10, 0x35230f],
+      [20, 18, 4, 54, 0x35230f],
+      [56, 18, 4, 54, 0x35230f],
+    ]);
   }
 
   private static createGrunt(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(4, 0x253019, 1);
-    g.fillStyle(0x75a64a, 1);
-    g.fillRoundedRect(10, 20, 42, 42, 12);
-    g.fillStyle(0xa6c96d, 1);
-    g.fillCircle(31, 18, 16);
-    g.fillStyle(0x3d4c24, 1);
-    g.fillTriangle(18, 8, 24, 0, 27, 13);
-    g.fillTriangle(44, 8, 38, 0, 35, 13);
-    g.fillStyle(0x1c220f, 1);
-    g.fillCircle(25, 17, 2);
-    g.fillCircle(37, 17, 2);
-    g.strokeRoundedRect(10, 20, 42, 42, 12);
-    g.strokeCircle(31, 18, 16);
-    g.generateTexture('enemy-grunt', 62, 66);
-    g.destroy();
+    this.draw(scene, 'enemy-grunt', 64, 68, [
+      [22, 6, 8, 10, 0x3d4c24],
+      [38, 6, 8, 10, 0x3d4c24],
+      [18, 16, 34, 22, 0xa6c96d],
+      [25, 22, 5, 5, 0x1c220f],
+      [40, 22, 5, 5, 0x1c220f],
+      [14, 36, 42, 24, 0x75a64a],
+      [10, 44, 8, 14, 0x4f7237],
+      [52, 44, 8, 14, 0x4f7237],
+      [18, 60, 12, 6, 0x253019],
+      [42, 60, 12, 6, 0x253019],
+    ]);
   }
 
   private static createRanged(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(4, 0x193b46, 1);
-    g.fillStyle(0x4fb4c8, 1);
-    g.fillRoundedRect(15, 24, 32, 42, 12);
-    g.fillStyle(0x9be3e8, 1);
-    g.fillCircle(31, 18, 14);
-    g.fillStyle(0x6b3f18, 1);
-    g.fillRoundedRect(48, 18, 8, 48, 4);
-    g.fillStyle(0xf3cf5a, 1);
-    g.fillCircle(52, 16, 7);
-    g.fillStyle(0x11252b, 1);
-    g.fillCircle(27, 17, 2);
-    g.fillCircle(36, 17, 2);
-    g.strokeRoundedRect(15, 24, 32, 42, 12);
-    g.strokeCircle(31, 18, 14);
-    g.generateTexture('enemy-ranged', 64, 70);
-    g.destroy();
+    this.draw(scene, 'enemy-ranged', 66, 72, [
+      [22, 10, 28, 20, 0x9be3e8],
+      [28, 18, 4, 4, 0x11252b],
+      [40, 18, 4, 4, 0x11252b],
+      [20, 30, 30, 34, 0x4fb4c8],
+      [16, 42, 8, 14, 0x2c7f91],
+      [48, 24, 8, 42, 0x6b3f18],
+      [44, 10, 16, 10, 0xf3cf5a],
+      [22, 64, 10, 6, 0x193b46],
+      [40, 64, 10, 6, 0x193b46],
+    ]);
   }
 
   private static createBoss(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(5, 0x251733, 1);
-    g.fillStyle(0x8a55bd, 1);
-    g.fillRoundedRect(20, 40, 82, 82, 20);
-    g.fillStyle(0x6e3c9a, 1);
-    g.fillRoundedRect(6, 48, 28, 34, 10);
-    g.fillRoundedRect(88, 48, 28, 34, 10);
-    g.fillStyle(0xc07cff, 1);
-    g.fillCircle(61, 28, 28);
-    g.fillStyle(0xd94444, 1);
-    g.fillTriangle(36, 10, 48, 0, 51, 27);
-    g.fillTriangle(86, 10, 74, 0, 71, 27);
-    g.fillStyle(0xffdf5d, 1);
-    g.fillCircle(51, 27, 3);
-    g.fillCircle(72, 27, 3);
-    g.strokeRoundedRect(20, 40, 82, 82, 20);
-    g.strokeCircle(61, 28, 28);
-    g.generateTexture('boss', 122, 128);
-    g.destroy();
+    this.draw(scene, 'boss', 124, 132, [
+      [34, 0, 14, 24, 0xd94444],
+      [78, 0, 14, 24, 0xd94444],
+      [34, 24, 58, 34, 0xc07cff],
+      [50, 34, 7, 7, 0xffdf5d],
+      [72, 34, 7, 7, 0xffdf5d],
+      [18, 58, 88, 56, 0x8a55bd],
+      [8, 68, 24, 28, 0x6e3c9a],
+      [94, 68, 24, 28, 0x6e3c9a],
+      [28, 114, 22, 12, 0x251733],
+      [74, 114, 22, 12, 0x251733],
+      [14, 58, 6, 56, 0x251733],
+      [104, 58, 6, 56, 0x251733],
+    ]);
   }
 
   private static createSlash(
@@ -109,78 +91,77 @@ export class TextureFactory {
     stroke: number,
   ): void {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(fill, 0.82);
-    g.fillEllipse(width / 2, height / 2, width - 8, height - 8);
-    g.lineStyle(4, stroke, 0.95);
-    g.strokeEllipse(width / 2, height / 2, width - 8, height - 8);
+    g.fillStyle(stroke, 0.95);
+    g.fillRect(0, Math.floor(height / 2) - 7, width - 10, 14);
+    g.fillStyle(fill, 0.95);
+    g.fillRect(8, Math.floor(height / 2) - 4, width - 20, 8);
+    g.fillRect(width - 26, Math.floor(height / 2) - 10, 18, 20);
     g.generateTexture(key, width, height);
     g.destroy();
   }
 
   private static createUppercut(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0x8de4ff, 0.78);
-    g.fillTriangle(18, 112, 58, 8, 98, 112);
-    g.lineStyle(4, 0x184767, 0.95);
-    g.strokeTriangle(18, 112, 58, 8, 98, 112);
-    g.generateTexture('effect-uppercut', 116, 124);
-    g.destroy();
+    this.draw(scene, 'effect-uppercut', 104, 128, [
+      [48, 4, 12, 112, 0x184767, 0.9],
+      [40, 18, 28, 94, 0x67c1ff, 0.86],
+      [32, 46, 44, 58, 0x8de4ff, 0.8],
+      [24, 82, 60, 20, 0xffffff, 0.42],
+    ]);
   }
 
   private static createAfterimage(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xf1b33a, 0.42);
-    g.fillRoundedRect(14, 12, 34, 54, 12);
-    g.generateTexture('effect-afterimage', 64, 76);
-    g.destroy();
+    this.draw(scene, 'effect-afterimage', 64, 76, [
+      [20, 8, 28, 58, 0xf1b33a, 0.35],
+      [14, 28, 40, 8, 0xffdf5d, 0.28],
+      [10, 44, 44, 8, 0xffffff, 0.2],
+    ]);
   }
 
   private static createOrb(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0x56d7ff, 0.95);
-    g.fillCircle(18, 18, 14);
-    g.lineStyle(4, 0x17485a, 1);
-    g.strokeCircle(18, 18, 14);
-    g.fillStyle(0xffffff, 0.72);
-    g.fillCircle(13, 13, 4);
-    g.generateTexture('projectile-orb', 36, 36);
-    g.destroy();
+    this.draw(scene, 'projectile-orb', 36, 24, [
+      [4, 8, 26, 8, 0x17485a],
+      [8, 4, 18, 16, 0x56d7ff],
+      [12, 8, 6, 4, 0xffffff],
+    ]);
   }
 
   private static createHitBurst(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xffffff, 0.9);
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (Math.PI * 2 * i) / 8;
-      g.fillCircle(24 + Math.cos(angle) * 16, 24 + Math.sin(angle) * 16, 4);
-    }
-    g.fillStyle(0xffd24a, 1);
-    g.fillCircle(24, 24, 10);
-    g.generateTexture('effect-hit', 48, 48);
-    g.destroy();
+    this.draw(scene, 'effect-hit', 48, 48, [
+      [20, 4, 8, 40, 0xffd24a],
+      [4, 20, 40, 8, 0xffd24a],
+      [12, 12, 24, 24, 0xffffff, 0.85],
+      [20, 20, 8, 8, 0xd94444],
+    ]);
   }
 
   private static createQuake(scene: Phaser.Scene): void {
-    const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.lineStyle(5, 0xd94444, 1);
-    g.beginPath();
-    g.moveTo(4, 26);
-    g.lineTo(38, 8);
-    g.lineTo(70, 28);
-    g.lineTo(108, 10);
-    g.lineTo(146, 26);
-    g.strokePath();
-    g.generateTexture('effect-quake', 150, 34);
-    g.destroy();
+    this.draw(scene, 'effect-quake', 150, 34, [
+      [0, 22, 34, 6, 0xd94444],
+      [32, 14, 34, 6, 0xd94444],
+      [64, 24, 38, 6, 0xd94444],
+      [100, 12, 44, 6, 0xd94444],
+      [20, 28, 12, 4, 0xff7b7b],
+      [76, 28, 18, 4, 0xff7b7b],
+    ]);
   }
 
   private static createWarning(scene: Phaser.Scene): void {
+    this.draw(scene, 'effect-warning', 170, 36, [
+      [0, 12, 170, 12, 0xd94444, 0.35],
+      [8, 8, 154, 4, 0xff7b7b, 0.72],
+      [8, 24, 154, 4, 0xff7b7b, 0.72],
+    ]);
+  }
+
+  private static draw(scene: Phaser.Scene, key: string, width: number, height: number, rects: PixelRect[]): void {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0xd94444, 0.32);
-    g.fillRoundedRect(0, 0, 170, 36, 18);
-    g.lineStyle(3, 0xff7b7b, 0.9);
-    g.strokeRoundedRect(2, 2, 166, 32, 16);
-    g.generateTexture('effect-warning', 170, 36);
+    g.fillStyle(0x000000, 0);
+    g.fillRect(0, 0, width, height);
+    for (const [x, y, w, h, color, alpha = 1] of rects) {
+      g.fillStyle(color, alpha);
+      g.fillRect(x, y, w, h);
+    }
+    g.generateTexture(key, width, height);
     g.destroy();
   }
 }

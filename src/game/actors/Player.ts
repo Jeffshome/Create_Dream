@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { JumpState } from './JumpState';
 import { SkillSystem } from '../combat/SkillSystem';
 import { playerConfig } from '../data/playerConfig';
 import type { SkillDefinition, SkillId } from '../data/skillConfig';
@@ -14,6 +15,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   state: PlayerState = 'idle';
   facing: 1 | -1 = 1;
   readonly skills = new SkillSystem(playerConfig.maxEnergy, playerConfig.maxEnergy, 0.08);
+  private readonly jumpState = new JumpState(2);
   private actionLockedUntil = 0;
   private comboStep = 0;
   private lastAttackAt = 0;
@@ -31,6 +33,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body | null;
     this.skills.regen(deltaMs);
     this.energy = this.skills.currentEnergy;
+    if (body?.blocked.down) this.jumpState.landed();
 
     if (this.hp <= 0) {
       this.state = 'dead';
@@ -51,7 +54,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return outcome.skill;
     }
 
-    if (intent.jumpPressed && body?.blocked.down) {
+    if (this.jumpState.tryJump(intent.jumpPressed)) {
       this.setVelocityY(-playerConfig.jumpSpeed);
     }
 

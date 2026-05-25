@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { TextureFactory } from '../assets/TextureFactory';
+import { AssetLoader } from '../assets/AssetLoader';
 
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -7,7 +7,7 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   create(): void {
-    TextureFactory.createAll(this);
+    AssetLoader.load(this);
     this.scene.start('GameScene');
   }
 }

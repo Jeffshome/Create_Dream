@@ -207,8 +207,8 @@ export class GameScene extends Phaser.Scene {
     });
     const projectile = this.physics.add.sprite(enemy.x + direction * 30, enemy.y - 16, 'projectile-orb');
     projectile.setData('model', model);
-    projectile.setVelocityX(direction * model.speed);
-    projectile.setVelocityY(-35);
+    const velocity = model.horizontalVelocity(direction);
+    projectile.setVelocity(velocity.x, velocity.y);
     this.projectiles.add(projectile);
     this.spawnEffect('effect-warning', enemy.x + direction * 48, enemy.y - 8, direction, 120);
   }

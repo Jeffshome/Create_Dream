@@ -35,4 +35,20 @@ describe('ProjectileModel', () => {
     projectile.consume();
     expect(projectile.canHit('player', 700)).toBe(false);
   });
+
+  it('creates horizontal velocity toward the target side', () => {
+    const projectile = new ProjectileModel({
+      id: 'shot-1',
+      ownerFaction: 'enemy',
+      damage: 7,
+      knockbackX: 80,
+      knockbackY: -40,
+      speed: 230,
+      lifetimeMs: 1000,
+      createdAt: 500,
+    });
+
+    expect(projectile.horizontalVelocity(1)).toEqual({ x: 230, y: 0 });
+    expect(projectile.horizontalVelocity(-1)).toEqual({ x: -230, y: 0 });
+  });
 });
