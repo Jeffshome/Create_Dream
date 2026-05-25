@@ -12,7 +12,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   lastAttackAt = 0;
 
   constructor(scene: Phaser.Scene, id: string, x: number, y: number) {
-    super(scene, x, y, 'grunt');
+    super(scene, x, y, 'enemy-grunt');
     this.fighterId = id;
     scene.add.existing(this);
     scene.physics.add.existing(this);

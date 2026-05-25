@@ -1,4 +1,4 @@
-export type EnemyType = 'grunt' | 'boss';
+export type EnemyType = 'grunt' | 'ranged' | 'boss';
 
 export interface EnemySpawnConfig {
   type: EnemyType;
@@ -21,7 +21,7 @@ export const mvpRooms: RoomConfig[] = [
     id: 'gate',
     waves: [
       { id: 'gate-1', enemies: [{ type: 'grunt', count: 2 }] },
-      { id: 'gate-2', enemies: [{ type: 'grunt', count: 3 }] },
+      { id: 'gate-2', enemies: [{ type: 'grunt', count: 2 }, { type: 'ranged', count: 1 }] },
     ],
   },
   {

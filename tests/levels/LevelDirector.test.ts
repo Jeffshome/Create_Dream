@@ -8,7 +8,7 @@ describe('LevelDirector', () => {
         id: 'room-1',
         waves: [
           { id: 'wave-1', enemies: [{ type: 'grunt', count: 2 }] },
-          { id: 'wave-2', enemies: [{ type: 'grunt', count: 1 }] },
+          { id: 'wave-2', enemies: [{ type: 'grunt', count: 1 }, { type: 'ranged', count: 1 }] },
         ],
       },
     ]);
@@ -26,9 +26,10 @@ describe('LevelDirector', () => {
       roomId: 'room-1',
       waveId: 'wave-2',
       locked: true,
-      spawns: [{ type: 'grunt', count: 1 }],
+      spawns: [{ type: 'grunt', count: 1 }, { type: 'ranged', count: 1 }],
       boss: false,
     });
+    expect(director.enemyDefeated()).toBeNull();
     expect(director.enemyDefeated()).toEqual({
       roomId: 'room-1',
       waveId: 'room-clear',

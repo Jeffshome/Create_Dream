@@ -2,21 +2,25 @@ import Phaser from 'phaser';
 import { Boss, type BossAttack } from '../actors/Boss';
 import { Enemy } from '../actors/Enemy';
 import { Player } from '../actors/Player';
+import { RangedEnemy } from '../actors/RangedEnemy';
 import { AttackBox } from '../combat/AttackBox';
+import { ProjectileModel } from '../combat/Projectile';
 import { resolveHit } from '../combat/DamageSystem';
-import { bossConfig, gruntConfig } from '../data/enemyConfig';
-import { playerConfig, type PlayerAttackKey } from '../data/playerConfig';
+import { bossConfig, gruntConfig, rangedConfig } from '../data/enemyConfig';
+import { playerConfig } from '../data/playerConfig';
+import type { SkillDefinition } from '../data/skillConfig';
 import { InputController } from '../input/InputController';
 import { LevelDirector } from '../levels/LevelDirector';
 import { mvpRooms, type EnemySpawnConfig } from '../levels/waveConfigs';
 import { GAME_HEIGHT } from '../config';
 
-type EnemyActor = Enemy | Boss;
+type EnemyActor = Enemy | RangedEnemy | Boss;
 
 export class GameScene extends Phaser.Scene {
   private player!: Player;
   private ground!: Phaser.Physics.Arcade.StaticGroup;
   private enemies!: Phaser.Physics.Arcade.Group;
+  private projectiles!: Phaser.Physics.Arcade.Group;
   private inputController = new InputController();
   private director = new LevelDirector(mvpRooms);
   private roomIndex = 0;
@@ -40,6 +44,7 @@ export class GameScene extends Phaser.Scene {
     this.createWorld();
     this.player = new Player(this, 110, 370);
     this.enemies = this.physics.add.group({ runChildUpdate: false });
+    this.projectiles = this.physics.add.group({ runChildUpdate: false });
     this.physics.add.collider(this.player, this.ground);
     this.physics.add.collider(this.enemies, this.ground);
     this.physics.world.setBounds(0, 0, 2200, GAME_HEIGHT);
@@ -49,16 +54,20 @@ export class GameScene extends Phaser.Scene {
     this.startNextRoom();
   }
 
-  update(time: number): void {
+  update(time: number, delta: number): void {
     if (this.ending) return;
 
-    const action = this.player.updateFromIntent(this.inputController.getIntent(), time);
+    const action = this.player.updateFromIntent(this.inputController.getIntent(), time, delta);
     this.player.setFlipX(this.player.facing < 0);
-    if (action) this.performPlayerAttack(action, time);
+    if (action && action.damage > 0) this.performPlayerAttack(action, time);
+    if (action?.id === 'dash') this.spawnEffect('effect-afterimage', this.player.x, this.player.y, this.player.facing, 180);
 
     this.enemies.children.each((child) => {
       if (child instanceof Enemy) {
         if (child.updateAgainst(this.player.x, time)) this.enemyAttack(child, gruntConfig.damage, 'slash', time);
+      }
+      if (child instanceof RangedEnemy) {
+        if (child.updateAgainst(this.player.x, time)) this.spawnProjectile(child, time);
       }
       if (child instanceof Boss) {
         const attack = child.updateAgainst(this.player.x, time);
@@ -73,12 +82,14 @@ export class GameScene extends Phaser.Scene {
       this.player.x = Phaser.Math.Clamp(this.player.x, minX + 40, maxX - 40);
     }
 
+    this.updateProjectiles(time);
     this.game.events.emit('hud:update', {
       hp: this.player.hp,
       maxHp: playerConfig.maxHp,
       energy: this.player.energy,
       maxEnergy: playerConfig.maxEnergy,
       roomText: this.roomLocked ? '战斗中' : '前进',
+      skills: this.player.getSkillHud(time),
     });
 
     if (this.player.hp <= 0) this.endGame(false);
@@ -120,41 +131,41 @@ export class GameScene extends Phaser.Scene {
     spawns.forEach((spawn) => {
       for (let index = 0; index < spawn.count; index += 1) {
         const x = this.roomIndex === 0 ? 520 + index * 120 : 1320 + index * 120;
-        const actor = spawn.type === 'boss'
-          ? new Boss(this, 1480, 340)
-          : new Enemy(this, `grunt-${this.enemyCounter += 1}`, x, 390);
-        this.enemies.add(actor);
+        this.enemies.add(this.createEnemyActor(spawn, x));
       }
     });
   }
 
-  private performPlayerAttack(action: PlayerAttackKey, now: number): void {
-    const attackConfig = playerConfig.attacks[action];
+  private createEnemyActor(spawn: EnemySpawnConfig, x: number): EnemyActor {
+    if (spawn.type === 'boss') return new Boss(this, 1480, 340);
+    if (spawn.type === 'ranged') return new RangedEnemy(this, `ranged-${this.enemyCounter += 1}`, x, 390);
+    return new Enemy(this, `grunt-${this.enemyCounter += 1}`, x, 390);
+  }
+
+  private performPlayerAttack(skill: SkillDefinition, now: number): void {
     const attack = new AttackBox({
-      id: `${action}-${now}`,
+      id: `${skill.id}-${now}`,
       ownerId: this.player.fighterId,
       ownerFaction: 'player',
-      damage: attackConfig.damage,
-      knockbackX: attackConfig.knockbackX * this.player.facing,
-      knockbackY: attackConfig.knockbackY,
-      hitstunMs: attackConfig.hitstunMs,
+      damage: skill.damage,
+      knockbackX: skill.knockbackX * this.player.facing,
+      knockbackY: skill.knockbackY,
+      hitstunMs: 220,
       now,
     });
 
-    const range = action.startsWith('skill') ? 126 : 82;
-    const hitX = this.player.x + range * this.player.facing * 0.55;
-    const hitY = this.player.y - 6;
-    const flash = this.add.image(hitX, hitY, action.startsWith('skill') ? 'skill' : 'slash');
-    flash.setFlipX(this.player.facing < 0);
-    this.tweens.add({ targets: flash, alpha: 0, scaleX: 1.25, duration: 140, onComplete: () => flash.destroy() });
+    const hitX = this.player.x + skill.hitboxOffsetX * this.player.facing;
+    const hitY = this.player.y + skill.hitboxOffsetY;
+    this.spawnEffect(skill.effectKey, hitX, hitY, this.player.facing, skill.id === 'skill2' ? 220 : 150);
 
     this.enemies.children.each((child) => {
-      if (!(child instanceof Enemy || child instanceof Boss)) return true;
-      if (!this.overlapsAttack(hitX, hitY, range, child)) return true;
+      if (!(child instanceof Enemy || child instanceof RangedEnemy || child instanceof Boss)) return true;
+      if (!this.overlapsAttack(hitX, hitY, skill.hitboxWidth, skill.hitboxHeight, child)) return true;
 
       const result = resolveHit(attack, child.snapshot(), now);
       if (!result) return true;
       const defeated = child.takeHit(result.damage, result.knockbackX, result.knockbackY, now);
+      this.spawnEffect('effect-hit', child.x, child.y - 20, 1, 120);
       child.setTintFill(0xffffff);
       this.time.delayedCall(80, () => child.clearTint());
       if (defeated) this.handleEnemyDefeated();
@@ -162,26 +173,80 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  private overlapsAttack(hitX: number, hitY: number, range: number, target: EnemyActor): boolean {
+  private overlapsAttack(hitX: number, hitY: number, width: number, height: number, target: EnemyActor): boolean {
     return Phaser.Geom.Rectangle.Overlaps(
-      new Phaser.Geom.Rectangle(hitX - range / 2, hitY - 36, range, 72),
+      new Phaser.Geom.Rectangle(hitX - width / 2, hitY - height / 2, width, height),
       target.getBounds(),
     );
   }
 
   private enemyAttack(enemy: EnemyActor, damage: number, attack: BossAttack | 'slash', now: number): void {
     const direction = this.player.x >= enemy.x ? 1 : -1;
-    const texture = attack === 'quake' ? 'quake' : 'slash';
-    const effect = this.add.image(enemy.x + direction * 46, enemy.y, texture);
-    effect.setFlipX(direction < 0);
-    effect.setTint(attack === 'quake' ? 0xff7b7b : 0xffffff);
-    this.tweens.add({ targets: effect, alpha: 0, duration: 180, onComplete: () => effect.destroy() });
+    const texture = attack === 'quake' ? 'effect-quake' : attack === 'dash' ? 'effect-dash-slash' : 'effect-slash-wide';
+    if (attack === 'quake') this.spawnEffect('effect-warning', enemy.x, enemy.y + 38, direction, 250);
+    this.spawnEffect(texture, enemy.x + direction * 54, enemy.y, direction, 180);
 
     if (Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y) < 118) {
       this.player.takeDamage(damage, direction * 220, -120, now);
       this.player.setTintFill(0xffdddd);
       this.time.delayedCall(80, () => this.player.clearTint());
     }
+  }
+
+  private spawnProjectile(enemy: RangedEnemy, now: number): void {
+    const direction = this.player.x >= enemy.x ? 1 : -1;
+    const model = new ProjectileModel({
+      id: `orb-${now}-${enemy.fighterId}`,
+      ownerFaction: 'enemy',
+      damage: rangedConfig.damage,
+      knockbackX: direction * 170,
+      knockbackY: -80,
+      speed: rangedConfig.shotSpeed,
+      lifetimeMs: rangedConfig.projectileLifetimeMs,
+      createdAt: now,
+    });
+    const projectile = this.physics.add.sprite(enemy.x + direction * 30, enemy.y - 16, 'projectile-orb');
+    projectile.setData('model', model);
+    projectile.setVelocityX(direction * model.speed);
+    projectile.setVelocityY(-35);
+    this.projectiles.add(projectile);
+    this.spawnEffect('effect-warning', enemy.x + direction * 48, enemy.y - 8, direction, 120);
+  }
+
+  private updateProjectiles(now: number): void {
+    this.projectiles.children.each((child) => {
+      if (!(child instanceof Phaser.Physics.Arcade.Sprite)) return true;
+      const model = child.getData('model') as ProjectileModel | undefined;
+      if (!model || model.isExpired(now)) {
+        this.destroyProjectile(child);
+        return true;
+      }
+      if (model.canHit('player', now) && Phaser.Geom.Rectangle.Overlaps(child.getBounds(), this.player.getBounds())) {
+        const direction = this.player.x >= child.x ? 1 : -1;
+        this.player.takeDamage(model.damage, direction * Math.abs(model.knockbackX), model.knockbackY, now);
+        model.consume();
+        this.destroyProjectile(child);
+      }
+      return true;
+    });
+  }
+
+  private destroyProjectile(projectile: Phaser.Physics.Arcade.Sprite): void {
+    this.spawnEffect('effect-hit', projectile.x, projectile.y, 1, 100);
+    projectile.destroy();
+  }
+
+  private spawnEffect(key: string, x: number, y: number, facing: 1 | -1, duration: number): void {
+    const effect = this.add.image(x, y, key);
+    effect.setFlipX(facing < 0);
+    this.tweens.add({
+      targets: effect,
+      alpha: 0,
+      scaleX: effect.scaleX * 1.2,
+      scaleY: effect.scaleY * 1.08,
+      duration,
+      onComplete: () => effect.destroy(),
+    });
   }
 
   private handleEnemyDefeated(): void {
